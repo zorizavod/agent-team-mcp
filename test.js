@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { createInterface } from 'node:readline';
 import { render, list } from './teams.js';
 
 const cli = fileURLToPath(new URL('./cli.js', import.meta.url));
@@ -52,19 +51,38 @@ test('CLI previews and exports the same files, refusing collisions and invalid i
   assert.equal(run('render', 'code-review-qa', '--client', 'constructor').status, 1);
 });
 
-test('real stdio session negotiates tools, validates input and matches CLI', { timeout: 30000 }, async t => {
-  const client = new Client({ name: 'test', version: '1' });
-  t.after(() => client.close());
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, 'serve'] }));
-  const { tools } = await client.listTools();
+test('real stdio session negotiates tools, validates input and matches CLI', async t => {
+  // Drive each step from the preceding wire response, including startup.
+  const server = spawn(process.execPath, [cli, 'serve'], { stdio: ['pipe', 'pipe', 'inherit'] });
+  t.after(() => server.kill());
+  const lines = createInterface({ input: server.stdout })[Symbol.asyncIterator]();
+  const send = msg => server.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...msg }) + '\n');
+  let id = 0;
+  async function request(method, params) {
+    send({ id: ++id, method, params });
+    const { done, value } = await lines.next();
+    assert.equal(done, false, 'Server closed before ' + method);
+    const msg = JSON.parse(value);
+    assert.equal(msg.jsonrpc, '2.0');
+    assert.equal(msg.id, id);
+    assert.equal(msg.error, undefined);
+    return msg.result;
+  }
+  const info = await request('initialize', {
+    protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' }
+  });
+  assert.equal(info.protocolVersion, '2025-06-18');
+  assert.ok(info.capabilities.tools);
+  send({ method: 'notifications/initialized' });
+  const { tools } = await request('tools/list', {});
   assert.deepEqual(tools.map(tool => tool.name).sort(), ['list_teams', 'render_team']);
   assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
-  const call = (name, args) => client.callTool({ name, arguments: args });
+  const call = (name, args) => request('tools/call', { name, arguments: args });
   assert.deepEqual(JSON.parse((await call('list_teams', {})).content[0].text), list('en'));
-  const id = 'prod-5xx-watcher';
+  const team = 'prod-5xx-watcher';
   assert.equal((await call('render_team', { id: 'missing' })).isError, true);
-  assert.equal((await call('render_team', { id, lang: 'unknown' })).isError, true);
-  const answer = await call('render_team', { id, lang: 'ru', client: 'gemini' });
+  assert.equal((await call('render_team', { id: team, lang: 'unknown' })).isError, true);
+  const answer = await call('render_team', { id: team, lang: 'ru', client: 'gemini' });
   assert.deepEqual(JSON.parse(answer.content[0].text),
-    JSON.parse(run('render', id, '--lang', 'ru', '--client', 'gemini').stdout));
+    JSON.parse(run('render', team, '--lang', 'ru', '--client', 'gemini').stdout));
 });

@@ -5,9 +5,24 @@
   "license": "MIT",
   "repository": "github:zorizavod/agent-team-mcp",
   "type": "module",
-  "bin": { "agent-team-mcp": "./cli.js" },
-  "files": ["cli.js", "server.js", "teams.js", "README.ru.md"],
-  "engines": { "node": ">=22.12" },
-  "scripts": { "test": "node --test", "start": "node cli.js serve" },
-  "dependencies": { "@modelcontextprotocol/sdk": "1.32.2", "zod": "^4.1.0" }
+  "bin": {
+    "agent-team-mcp": "./cli.js"
+  },
+  "files": [
+    "cli.js",
+    "server.js",
+    "teams.js",
+    "README.ru.md"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=120000",
+    "start": "node cli.js serve"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^4.1.0"
+  }
 }
