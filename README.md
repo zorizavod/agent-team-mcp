@@ -1,6 +1,6 @@
 # Agent Team MCP
 
-[Русская версия](README.ru.md) · [MIT](LICENSE) · [Glama MCP directory](https://glama.ai/mcp/servers)
+[Русская версия](README.ru.md) · [MIT](LICENSE) · [![Agent Team MCP on Glama](https://glama.ai/mcp/servers/zorizavod/agent-team-mcp/badges/score.svg)](https://glama.ai/mcp/servers/zorizavod/agent-team-mcp)
 
 Give a coding agent a review procedure, a handoff between roles and a concrete definition of the result. This local CLI and stdio MCP server generate Markdown in English or Russian. Once installed they work offline, without an account, API key or Otdano.
 
@@ -74,7 +74,9 @@ For Gemini CLI, merge this entry into `~/.gemini/settings.json`, replacing the e
 
 Both tools are read-only. They return instructions. Your client supplies the actual work context and decides what to save or run. The server never reads a repository, schedules monitoring, contacts GitHub or starts agents.
 
-Explore other servers in the [Glama MCP directory](https://glama.ai/mcp/servers) or inspect MCP tools with [MCP Inspector](https://glama.ai/mcp/inspector).
+## Glama
+
+[View Agent Team MCP on Glama](https://glama.ai/mcp/servers/zorizavod/agent-team-mcp) to browse the tools and check the current quality score. You can also explore [MCP Inspector](https://glama.ai/mcp/inspector).
 
 ## По-русски
 
